@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>🌸 Derivadas por Límite y Análisis</title>
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 20px;
+      background-color: #fff0f5;
+      color: #800080;
+    }
+    h1 {
+      color: #d63384;
+    }
+    input, button {
+      padding: 8px;
+      margin: 10px 0;
+      border: 2px solid #d63384;
+      border-radius: 5px;
+      background-color: #ffe6f0;
+      color: #800080;
+    }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .step {
+      background: #ffe6f0;
+      padding: 10px;
+      border-left: 4px solid #d63384;
+      margin-top: 20px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 10px;
+      background-color: #fffafc;
+    }
+    th, td {
+      border: 1px solid #d63384;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #ffd6e7;
+    }
+    canvas {
+      max-width: 600px;
+      margin-top: 20px;
+      background-color: #fff;
+      border: 2px solid #d63384;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌸 Derivadas por Límite y Análisis</h1>
+  <label for="funcion">Ingresa f(x):</label>
+  <input type="text" id="funcion" placeholder="Ej: x^2 - 4x + 3">
+  <button onclick="resolver()">Resolver</button>
+
+  <div id="procedimiento"></div>
+  <div id="tablaExtremos"></div>
+  <div class="table-container" id="tablaValores"></div>
+  <div class="table-container" id="tablaSignos"></div>
+  <div class="graph-container">
+    <canvas id="grafico"></canvas>
+  </div>
+
+  <script>
+    function resolver() {
+      const fxInput = document.getElementById("funcion").value;
+      const expr = math.parse(fxInput);
+      const derivada = math.derivative(expr, 'x').toString();
+      const procedimiento = document.getElementById("procedimiento");
+
+      procedimiento.innerHTML = `
+        <div class="step">Paso 1: Definición de derivada<br>\\( f'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h} \\)</div>
+        <div class="step">Paso 2: Sustituimos f(x) = ${fxInput}<br>\\( f'(x) = \\lim_{h \\to 0} \\frac{(${fxInput.replace(/x/g, "x+h")}) - (${fxInput})}{h} \\)</div>
+        <div class="step">Paso 3: Derivada simplificada<br>\\( f'(x) = ${derivada} \\)</div>
+      `;
+      MathJax.typeset();
+
+      generarTablaValores(fxInput);
+      generarTablaSignos(derivada);
+      graficarFuncion(fxInput);
+      detectarExtremos(fxInput);
+    }
+
+    function generarTablaValores(fx) {
+      const tabla = document.getElementById("tablaValores");
+      const derivada = math.derivative(fx, 'x').toString();
+      let html = `<h2>📊 Tabla de Valores</h2><table><tr><th>x</th><th>f(x)</th><th>f'(x)</th></tr>`;
+      for (let x = -5; x <= 5; x++) {
+        const valorFx = math.evaluate(fx, {x});
+        const valorDerivada = math.evaluate(derivada, {x});
+        html += `<tr><td>${x}</td><td>${valorFx.toFixed(2)}</td><td>${valorDerivada.toFixed(2)}</td></tr>`;
+      }
+      html += `</table>`;
+      tabla.innerHTML = html;
+    }
+
+    function generarTablaSignos(derivada) {
+      const tabla = document.getElementById("tablaSignos");
+      let html = `<h2>📊 Tabla de Signos de f'(x)</h2><table><tr><th>Intervalo</th><th># Prueba</th><th>f'(x)</th><th>Signo</th><th>Comportamiento</th></tr>`;
+      const puntos = [-5, -2, 0, 2, 5];
+      for (let i = 0; i < puntos.length - 1; i++) {
+        const xPrueba = (puntos[i] + puntos[i+1]) / 2;
+        const valor = math.evaluate(derivada, {x: xPrueba});
+        const signo = valor > 0 ? "+" : valor < 0 ? "−" : "0";
+        const comportamiento = valor > 0 ? "Crece" : valor < 0 ? "Decrece" : "Estacionario";
+        html += `<tr><td>(${puntos[i]}, ${puntos[i+1]})</td><td>${xPrueba.toFixed(1)}</td><td>${valor.toFixed(2)}</td><td>${signo}</td><td>${comportamiento}</td></tr>`;
+      }
+      html += `</table>`;
+      tabla.innerHTML = html;
+    }
+
+    function graficarFuncion(fx) {
+      const ctx = document.getElementById("grafico").getContext("2d");
+      const labels = [], datosFx = [], datosDerivada = [];
+      const derivada = math.derivative(fx, 'x').toString();
+
+      for (let x = -10; x <= 10; x += 0.5) {
+        labels.push(x);
+        datosFx.push(math.evaluate(fx, {x}));
+        datosDerivada.push(math.evaluate(derivada, {x}));
+      }
+
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: `f(x) = ${fx}`,
+              data: datosFx,
+              borderColor: '#d63384',
+              fill: false
+            },
+            {
+              label: `f'(x) = ${derivada}`,
+              data: datosDerivada,
+              borderColor: '#800080',
+              borderDash: [5, 5],
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            title: {
+              display: true,
+              text: 'Gráfica de f(x) y su derivada f\'(x)'
+            },
+            legend: {
+              labels: {
+                usePointStyle: true
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: 'x' } },
+            y: { title: { display: true, text: 'Valor' } }
+          }
+        }
+      });
+    }
+
+    function detectarExtremos(fx) {
+      const derivada = math.derivative(fx, 'x').toString();
+      let puntos = [];
+      for (let x = -10; x <= 10; x += 0.5) {
+        const valorAntes = math.evaluate(derivada, {x: x - 0.5});
+        const valorDespues = math.evaluate(derivada, {x: x + 0.5});
+
+        if (Math.sign(valorAntes) !== Math.sign(valorDespues)) {
+          const tipo = valorAntes > 0 && valorDespues < 0 ? "Máximo" :
+                       valorAntes < 0 && valorDespues > 0 ? "Mínimo" : "Punto crítico";
+          const valorFx = math.evaluate(fx, {x});
+          puntos.push({x: x.toFixed(2), y: valorFx.toFixed(2), tipo});
+        }
+      }
+
+      if (puntos.length > 0) {
+        let html = `<h2>🔍 Puntos Críticos Detectados
